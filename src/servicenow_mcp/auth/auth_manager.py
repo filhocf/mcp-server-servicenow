@@ -44,6 +44,18 @@ class AuthManager:
                 raise ValueError("API key configuration is required")
             headers[self.config.api_key.header_name] = self.config.api_key.api_key
 
+        elif self.config.type == AuthType.BROWSER_SESSION:
+            from servicenow_mcp.auth.browser_session import (
+                BrowserSession,
+                BrowserSessionConfig,
+            )
+
+            if not self.instance_url:
+                raise ValueError("Instance URL is required for browser-session auth")
+            provider = BrowserSession(BrowserSessionConfig(self.instance_url))
+            provider.ensure_valid()
+            headers.update(provider.headers())
+
         return headers
 
     def _get_oauth_token(self) -> None:

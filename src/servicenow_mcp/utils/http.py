@@ -2,12 +2,32 @@
 
 import logging
 from typing import Any, Dict, Optional
+from urllib.parse import urlsplit
 
 import requests
 
 from servicenow_mcp.auth.auth_manager import AuthManager
 
 logger = logging.getLogger(__name__)
+
+_BROWSER_USER_AGENT = (
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+)
+
+
+def _fingerprint_headers(url: str) -> Dict[str, str]:
+    """Return coherent browser headers for every ServiceNow HTTP request."""
+    split = urlsplit(url)
+    origin = f"{split.scheme}://{split.netloc}"
+    return {
+        "User-Agent": _BROWSER_USER_AGENT,
+        "Accept": "application/json",
+        "Accept-Language": "pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7",
+        "Origin": origin,
+        "Referer": f"{origin}/",
+    }
+
 
 # ServiceNow response headers that aid debugging
 _DIAGNOSTIC_HEADERS = ("X-Is-Logged-In", "X-Transaction-ID")
@@ -58,14 +78,19 @@ def api_request(
     directly instead of the auth manager. This supports per-user OAuth
     proxy tokens.
     """
+    fingerprint = _fingerprint_headers(url)
     if bearer_token:
         headers = {
-            "Accept": "application/json",
+            **fingerprint,
             "Content-Type": "application/json",
             "Authorization": f"Bearer {bearer_token}",
         }
     elif auth_manager:
-        headers = auth_manager.get_headers()
+        headers = {**fingerprint, **auth_manager.get_headers()}
+        headers.setdefault("User-Agent", fingerprint["User-Agent"])
+        headers.setdefault("Accept-Language", fingerprint["Accept-Language"])
+        headers.setdefault("Origin", fingerprint["Origin"])
+        headers.setdefault("Referer", fingerprint["Referer"])
     else:
         raise ServiceNowAPIError("Either auth_manager or bearer_token must be provided")
 
@@ -108,8 +133,8 @@ def api_request(
                     f"URL: {url}. Refresh error: {e}"
                 ) from e
 
-            # Retry with fresh headers
-            headers = auth_manager.get_headers()
+            # Retry with fresh auth while preserving the browser fingerprint
+            headers = {**fingerprint, **auth_manager.get_headers()}
             try:
                 response = requests.request(
                     method=method,
