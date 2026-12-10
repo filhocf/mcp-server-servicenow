@@ -51,6 +51,22 @@ EXPECTED_TOOLS = {
     "catalog_items",
     "ritm_search",
     "ritm_create",
+    "ritm_draft_create",
+    "ritm_draft_read",
+    "ritm_draft_submit",
+    "incident_report",
+    "ticket_get",
+    "ticket_comment",
+    "my_tickets",
+    "pronto_get_ritm_status",
+    "pronto_list_drafts",
+    "pronto_read_draft",
+    "pronto_save_draft",
+    "pronto_order_draft",
+    "pronto_create_incident",
+    "pronto_create_change_baseline",
+    "pronto_list_my_tickets",
+    "pronto_comment",
 }
 
 
@@ -73,6 +89,8 @@ def _init_services():
     import servicenow_mcp.tools.update_set_tools  # noqa: F401
     import servicenow_mcp.tools.itsm_tools  # noqa: F401
     import servicenow_mcp.tools.catalog_tools  # noqa: F401
+    import servicenow_mcp.tools.ticket_tools  # noqa: F401
+    import servicenow_mcp.tools.pronto_tools  # noqa: F401
 
 
 class TestToolRegistry:
@@ -81,8 +99,8 @@ class TestToolRegistry:
         """Exactly 29 tools must be registered."""
         async with Client(mcp) as client:
             tools = await client.list_tools()
-            assert len(tools) == 29, (
-                f"Expected 29 tools, got {len(tools)}: {sorted(t.name for t in tools)}"
+            assert len(tools) == 45, (
+                f"Expected 45 tools, got {len(tools)}: {sorted(t.name for t in tools)}"
             )
 
     @pytest.mark.asyncio

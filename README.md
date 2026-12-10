@@ -107,6 +107,26 @@ mcp-server-servicenow \
 
 ## Available Tools
 
+### PRONTO compatibility aliases
+
+These aliases are thin delegates; validation and confirmation remain in the domain tools.
+
+| Alias | Domain tool |
+|---|---|
+| `pronto_get_ritm_status` | `ticket_get` |
+| `pronto_list_drafts` | `ritm_search` |
+| `pronto_read_draft` | `ritm_draft_read` |
+| `pronto_save_draft` | `ritm_draft_create` |
+| `pronto_order_draft` | `ritm_draft_submit` |
+| `pronto_create_incident` | `incident_report` |
+| `pronto_create_change_baseline` | `change_create` |
+| `pronto_list_my_tickets` | `my_tickets` |
+| `pronto_comment` | `ticket_comment` |
+
+`ritm_draft_submit` only accepts the one-use token returned by `ritm_draft_read`.
+`ritm_create` is legacy and requires `confirm=true`. `incident_create` is legacy;
+PRONTO incident creation must use the configured record producer through `incident_report`.
+
 ### Table API (6 tools)
 | Tool | Description |
 |------|-------------|
