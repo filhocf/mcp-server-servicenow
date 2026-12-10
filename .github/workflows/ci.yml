@@ -2,9 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
   pull_request:
-    branches: [main]
 
 jobs:
   test:
@@ -27,11 +25,8 @@ jobs:
       - name: Install dependencies
         run: uv pip install -e ".[dev]" --system
 
-      - name: Lint
-        run: ruff check src/ tests/
-
       - name: Test
-        run: pytest tests/ --tb=short -q
+        run: python -m pytest -q
 
   lint:
     runs-on: ubuntu-latest
@@ -48,6 +43,9 @@ jobs:
 
       - name: Install dependencies
         run: uv pip install -e ".[dev]" --system
+
+      - name: Ruff lint
+        run: ruff check src/ tests/
 
       - name: Ruff format check
         run: ruff format --check src/ tests/

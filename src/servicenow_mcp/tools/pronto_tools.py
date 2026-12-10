@@ -32,7 +32,11 @@ def pronto_read_draft(handle: str) -> Dict[str, Any]:
 
 
 @mcp.tool(tags={"write", "pronto", "draft"})
-def pronto_save_draft(cat_item_sys_id: str, variables: Dict[str, Any] | None = None, requested_for: str | None = None) -> Dict[str, Any]:
+def pronto_save_draft(
+    cat_item_sys_id: str,
+    variables: Dict[str, Any] | None = None,
+    requested_for: str | None = None,
+) -> Dict[str, Any]:
     """Save a reversible catalog draft without submitting it."""
     return ritm_draft_create(cat_item_sys_id, variables, requested_for)
 
@@ -76,7 +80,9 @@ def pronto_create_change_baseline(
 
 
 @mcp.tool(tags={"read", "pronto"})
-def pronto_list_my_tickets(table: str = "task", only_open: bool = True) -> Dict[str, Any]:
+def pronto_list_my_tickets(
+    table: str = "task", only_open: bool = True
+) -> Dict[str, Any]:
     """List the authenticated user's tickets."""
     return my_tickets(table, only_open)
 

@@ -26,7 +26,9 @@ def _table_for(number: str) -> str:
 
 
 @mcp.tool(tags={"read", "itsm"})
-def ticket_get(number: Annotated[str, Field(description="Ticket number")]) -> Dict[str, Any]:
+def ticket_get(
+    number: Annotated[str, Field(description="Ticket number")],
+) -> Dict[str, Any]:
     """Resolve a ticket table by prefix and return its operational fields."""
     config = get_config()
     table = _table_for(number)
@@ -37,7 +39,12 @@ def ticket_get(number: Annotated[str, Field(description="Ticket number")]) -> Di
         "sysparm_display_value": "true",
         "sysparm_limit": 1,
     }
-    rows = parse_json_response(make_sn_request("GET", url, config.timeout, params=params), url).get("result") or []
+    rows = (
+        parse_json_response(
+            make_sn_request("GET", url, config.timeout, params=params), url
+        ).get("result")
+        or []
+    )
     if not rows:
         raise LookupError(f"Ticket not found: {number}")
     return rows[0]
@@ -47,7 +54,7 @@ def ticket_get(number: Annotated[str, Field(description="Ticket number")]) -> Di
 def ticket_comment(
     number: Annotated[str, Field(description="Ticket number")],
     text: Annotated[str, Field(description="Comment text")],
-    internal: Annotated[bool, Field(description="Use internal work notes")]=False,
+    internal: Annotated[bool, Field(description="Use internal work notes")] = False,
 ) -> Dict[str, Any]:
     """Add a customer comment or an internal work note."""
     config = get_config()
@@ -55,15 +62,24 @@ def ticket_comment(
     table = _table_for(number)
     url = f"{config.api_url}/table/{table}/{record['sys_id']}"
     field = "work_notes" if internal else "comments"
-    result = parse_json_response(make_sn_request("PATCH", url, config.timeout, json_data={field: text}), url).get("result") or {}
-    return {"number": result.get("number", number.upper()), "internal": internal, "record": result}
+    result = (
+        parse_json_response(
+            make_sn_request("PATCH", url, config.timeout, json_data={field: text}), url
+        ).get("result")
+        or {}
+    )
+    return {
+        "number": result.get("number", number.upper()),
+        "internal": internal,
+        "record": result,
+    }
 
 
 @mcp.tool(tags={"read", "itsm"})
 def my_tickets(
-    table: Annotated[str, Field(description="ServiceNow table") ]="task",
-    only_open: Annotated[bool, Field(description="Only active tickets")]=True,
-    limit: Annotated[int, Field(description="Max results")]=50,
+    table: Annotated[str, Field(description="ServiceNow table")] = "task",
+    only_open: Annotated[bool, Field(description="Only active tickets")] = True,
+    limit: Annotated[int, Field(description="Max results")] = 50,
 ) -> Dict[str, Any]:
     """List tickets assigned to or requested by the authenticated user."""
     config = get_config()
@@ -71,6 +87,15 @@ def my_tickets(
     if only_open:
         query += "^active=true"
     url = f"{config.api_url}/table/{table}"
-    params = {"sysparm_query": query, "sysparm_display_value": "true", "sysparm_limit": limit}
-    rows = parse_json_response(make_sn_request("GET", url, config.timeout, params=params), url).get("result") or []
+    params = {
+        "sysparm_query": query,
+        "sysparm_display_value": "true",
+        "sysparm_limit": limit,
+    }
+    rows = (
+        parse_json_response(
+            make_sn_request("GET", url, config.timeout, params=params), url
+        ).get("result")
+        or []
+    )
     return {"count": len(rows), "tickets": rows, "my_tickets": True}

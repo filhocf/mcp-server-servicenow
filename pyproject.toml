@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "mcp-server-servicenow"
-version = "0.7.0"
+version = "0.10.0"
 description = "MCP server for ServiceNow - 19 tools + 5 resources for table, CMDB, system, and update set operations"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -42,9 +42,9 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/jschuller/mcp-server-servicenow"
-Repository = "https://github.com/jschuller/mcp-server-servicenow"
-Issues = "https://github.com/jschuller/mcp-server-servicenow/issues"
+Homepage = "https://github.com/filhocf/mcp-server-servicenow"
+Repository = "https://github.com/filhocf/mcp-server-servicenow"
+Issues = "https://github.com/filhocf/mcp-server-servicenow/issues"
 
 [project.scripts]
 mcp-server-servicenow = "servicenow_mcp.cli:main"
@@ -74,3 +74,9 @@ exclude = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+
+[tool.ruff]
+exclude = ["tests/integration"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]

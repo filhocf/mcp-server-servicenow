@@ -50,7 +50,10 @@ def test_ritm_draft_cycle_requires_read_token_before_submit(server_config):
 
 
 def test_ritm_create_requires_explicit_confirmation():
-    from servicenow_mcp.tools.catalog_tools import ConfirmationRequiredError, ritm_create
+    from servicenow_mcp.tools.catalog_tools import (
+        ConfirmationRequiredError,
+        ritm_create,
+    )
 
     with patch("servicenow_mcp.tools.catalog_tools.make_sn_request") as request:
         with pytest.raises(ConfirmationRequiredError):
@@ -131,8 +134,12 @@ def test_ticket_get_resolves_prefix_and_ticket_comment_field(server_config):
 
     with patch("servicenow_mcp.tools.ticket_tools.make_sn_request") as request:
         request.side_effect = [
-            response({"result": [{"sys_id": "r1", "number": "RITM001", "state": "open"}]}),
-            response({"result": [{"sys_id": "r1", "number": "RITM001", "state": "open"}]}),
+            response(
+                {"result": [{"sys_id": "r1", "number": "RITM001", "state": "open"}]}
+            ),
+            response(
+                {"result": [{"sys_id": "r1", "number": "RITM001", "state": "open"}]}
+            ),
             response({"result": {"number": "RITM001"}}),
         ]
         assert ticket_get("RITM001")["number"] == "RITM001"
@@ -159,6 +166,8 @@ def test_my_tickets_filters_authenticated_user_by_default(server_config):
 def test_pronto_aliases_delegate_without_duplicating_domain_logic():
     from servicenow_mcp.tools import pronto_tools
 
-    with patch.object(pronto_tools, "ritm_draft_read", return_value={"ok": True}) as real:
+    with patch.object(
+        pronto_tools, "ritm_draft_read", return_value={"ok": True}
+    ) as real:
         assert pronto_tools.pronto_read_draft("cart-1") == {"ok": True}
         real.assert_called_once_with("cart-1")
