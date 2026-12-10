@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-09
+
+### Added
+- Added federated browser-session authentication through system Chrome and CDP.
+- Added PRONTO-compatible operational aliases and safe incident, change, catalog, and ticket workflows.
+- Added push and pull-request CI across Python 3.11, 3.12, and 3.13.
+
+### Changed
+- Synchronized package, registry, and changelog versions.
+- Updated public project identity to the filhocf fork.
+- Reworked public authentication and security documentation.
+
 ## [0.5.1] - 2026-03-22
 
 ### Fixed

@@ -27,6 +27,12 @@ logger = logging.getLogger(__name__)
 def parse_args() -> argparse.Namespace:
     """Parse command-line arguments."""
     parser = argparse.ArgumentParser(description="ServiceNow MCP Server")
+    parser.add_argument(
+        "command",
+        nargs="?",
+        choices=["serve", "login", "auth-status"],
+        default="serve",
+    )
 
     parser.add_argument(
         "--instance-url",
@@ -45,8 +51,21 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--auth-type",
-        choices=["basic", "oauth", "api_key"],
-        default=os.environ.get("SERVICENOW_AUTH_TYPE", "basic"),
+        choices=["basic", "oauth", "api_key", "browser_session"],
+        default=os.environ.get(
+            "SERVICENOW_AUTH", os.environ.get("SERVICENOW_AUTH_TYPE", "basic")
+        ),
+    )
+    parser.add_argument(
+        "--cdp-port",
+        type=int,
+        default=int(os.environ.get("SERVICENOW_CDP_PORT", "9333")),
+    )
+    parser.add_argument(
+        "--keep-open",
+        action="store_true",
+        default=os.environ.get("SERVICENOW_BROWSER_KEEP_OPEN", "false").lower()
+        == "true",
     )
     parser.add_argument("--username", default=os.environ.get("SERVICENOW_USERNAME"))
     parser.add_argument("--password", default=os.environ.get("SERVICENOW_PASSWORD"))
@@ -158,6 +177,9 @@ def create_config(args: argparse.Namespace) -> ServerConfig:
             api_key=ApiKeyConfig(api_key=args.api_key, header_name=args.api_key_header),
         )
 
+    elif auth_type == AuthType.BROWSER_SESSION:
+        auth_config = AuthConfig(type=auth_type)
+
     else:
         raise ValueError(f"Unsupported auth type: {args.auth_type}")
 
@@ -193,12 +215,43 @@ def _has_mcp_oauth(args: argparse.Namespace) -> bool:
     )
 
 
+def _browser_session(args: argparse.Namespace):
+    from servicenow_mcp.auth.browser_session import BrowserSession, BrowserSessionConfig
+
+    if not args.instance_url:
+        raise ValueError(
+            "ServiceNow instance URL is required (--instance-url or SERVICENOW_INSTANCE_URL)"
+        )
+    return BrowserSession(
+        BrowserSessionConfig(
+            args.instance_url,
+            cdp_port=args.cdp_port,
+            keep_open=args.keep_open,
+            ca_bundle=os.environ.get("SERVICENOW_CA_BUNDLE"),
+        )
+    )
+
+
 def main() -> None:
     """Main entry point."""
     load_dotenv()
 
     try:
         args = parse_args()
+
+        if args.command == "login":
+            session = _browser_session(args)
+            print("Complete Dataprev IAM, Microsoft SSO and MFA in the Chrome window.")
+            print(
+                "The session is accepted only after the ServiceNow Table API returns HTTP 200."
+            )
+            print(f"Session file: {session.config.session_path}")
+            session.capture()
+            print(session.status())
+            return
+        if args.command == "auth-status":
+            print(_browser_session(args).status())
+            return
 
         if args.debug:
             logging.getLogger().setLevel(logging.DEBUG)
@@ -277,6 +330,8 @@ def main() -> None:
         import servicenow_mcp.tools.update_set_tools  # noqa: F401
         import servicenow_mcp.tools.itsm_tools  # noqa: F401
         import servicenow_mcp.tools.catalog_tools  # noqa: F401
+        import servicenow_mcp.tools.ticket_tools  # noqa: F401
+        import servicenow_mcp.tools.pronto_tools  # noqa: F401
         import servicenow_mcp.resources  # noqa: F401
 
         logger.info(f"Transport: {args.transport}")

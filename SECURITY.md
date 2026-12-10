@@ -1,38 +1,30 @@
 # Security Policy
 
-## Reporting a Vulnerability
+## Reporting a vulnerability
 
-If you discover a security vulnerability in this project, please report it responsibly.
+Do not open a public issue for a suspected vulnerability. Use [GitHub private vulnerability reporting](https://github.com/filhocf/mcp-server-servicenow/security/advisories/new) and include:
 
-**Do NOT open a public GitHub issue for security vulnerabilities.**
+- affected version and component;
+- reproduction steps or a minimal proof of concept;
+- expected impact;
+- any known mitigation.
 
-Instead, please email the maintainer directly or use [GitHub's private vulnerability reporting](https://github.com/jschuller/mcp-server-servicenow/security/advisories/new).
+Avoid including live credentials, browser-session files, personal data, or production ServiceNow records. The maintainers will acknowledge a complete report and coordinate remediation and disclosure privately.
 
-### What to include
+## Supported versions
 
-- Description of the vulnerability
-- Steps to reproduce
-- Potential impact
-- Suggested fix (if any)
+Security fixes target the latest released version. Upgrade before reporting behavior that has already been corrected in a newer release.
 
-### Response timeline
+## Secrets and non-secrets
 
-- **Acknowledgment**: Within 48 hours
-- **Assessment**: Within 1 week
-- **Fix**: Depending on severity, typically within 2 weeks
+The following are **secrets** and must not be committed, logged, attached to issues, or shared between users: OAuth client secrets, passwords, API keys, static bearer tokens, captured cookies, CSRF tokens, browser-session files, and private CA material.
 
-## Supported Versions
+The following are **not product secrets by themselves**: the public repository URL, package name and version, ServiceNow instance hostname, OAuth client ID, tool names and schemas, CDP port number, system Chrome path, and public CA certificate chains. An organization may still classify instance names or operational metadata as confidential; follow local policy.
 
-| Version | Supported |
-|---------|-----------|
-| 0.3.x   | Yes       |
-| < 0.3   | No        |
+## Deployment guidance
 
-## Security Best Practices
-
-When using this MCP server:
-
-- **Never commit credentials** — Use environment variables or `.env` files (gitignored)
-- **Use OAuth 2.1 + PKCE** for production deployments (see [Deployment Guide](docs/deployment.md))
-- **Restrict ServiceNow user roles** — Create a dedicated integration user with minimal permissions
-- **Use GCP IAM** when deploying to Cloud Run without OAuth proxy
+- Use a least-privilege ServiceNow account and ACLs.
+- Store secrets in environment injection or a secret manager.
+- Keep TLS verification enabled; use `SERVICENOW_CA_BUNDLE` for a corporate CA.
+- Protect browser-session files with the default `0600` permissions and remove them when no longer needed.
+- Review and re-read drafts before using a one-use confirmation token for submission.

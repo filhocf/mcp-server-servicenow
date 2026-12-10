@@ -1,26 +1,27 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.jschuller/mcp-server-servicenow",
+  "name": "io.github.filhocf/mcp-server-servicenow",
   "title": "ServiceNow MCP Server",
-  "description": "19 tools + 5 resources for ServiceNow: CMDB, update sets, tables. OAuth 2.1, Tokyo+.",
-  "version": "0.5.1",
+  "description": "46 ServiceNow tools and 5 resources with OAuth and browser-session authentication.",
+  "version": "0.10.0",
   "repository": {
-    "url": "https://github.com/jschuller/mcp-server-servicenow",
+    "url": "https://github.com/filhocf/mcp-server-servicenow",
     "source": "github"
   },
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "mcp-server-servicenow",
-      "version": "0.5.1",
+      "version": "0.10.0",
       "transport": { "type": "stdio" },
       "environmentVariables": [
         { "name": "SERVICENOW_INSTANCE_URL", "isRequired": true, "description": "ServiceNow instance URL", "format": "string" },
-        { "name": "SERVICENOW_AUTH_TYPE", "isRequired": true, "description": "Auth type: basic, oauth, or api_key", "format": "string" },
-        { "name": "SERVICENOW_USERNAME", "isRequired": false, "description": "Username for basic or OAuth auth", "format": "string" },
-        { "name": "SERVICENOW_PASSWORD", "isRequired": false, "description": "Password for basic or OAuth auth", "format": "string", "isSecret": true },
+        { "name": "SERVICENOW_AUTH_TYPE", "isRequired": true, "description": "Auth type: oauth or browser_session", "format": "string" },
+        { "name": "SERVICENOW_USERNAME", "isRequired": false, "description": "Username for OAuth auth", "format": "string" },
+        { "name": "SERVICENOW_PASSWORD", "isRequired": false, "description": "Password for OAuth auth", "format": "string", "isSecret": true },
         { "name": "SERVICENOW_CLIENT_ID", "isRequired": false, "description": "OAuth client ID", "format": "string" },
-        { "name": "SERVICENOW_CLIENT_SECRET", "isRequired": false, "description": "OAuth client secret", "format": "string", "isSecret": true }
+        { "name": "SERVICENOW_CLIENT_SECRET", "isRequired": false, "description": "OAuth client secret", "format": "string", "isSecret": true },
+        { "name": "SERVICENOW_CHROME_BINARY", "isRequired": false, "description": "System Chrome path for browser-session login", "format": "string" }
       ]
     }
   ]

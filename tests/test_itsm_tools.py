@@ -350,8 +350,11 @@ class TestChangeCreate:
             type="normal",
             risk=3,
             implementation_plan="1. Deploy image\n2. Verify health",
+            risk_impact_analysis="Low risk; short maintenance window",
             backout_plan="Rollback to v1",
             test_plan="curl /health returns 200",
+            start_date="2027-01-02 10:00:00",
+            end_date="2027-01-02 11:00:00",
         )
 
         assert result["number"] == "CHG001"

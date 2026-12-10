@@ -105,6 +105,7 @@ class TestRitmCreate:
             cat_item_sys_id="item123",
             requested_for="claudio.filho",
             variables={"justification": "Need VPN access"},
+            confirm=True,
         )
 
         assert result["request_number"] == "REQ001"

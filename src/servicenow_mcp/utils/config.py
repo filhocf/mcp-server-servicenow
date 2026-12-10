@@ -12,6 +12,7 @@ class AuthType(str, Enum):
     BASIC = "basic"
     OAUTH = "oauth"
     API_KEY = "api_key"
+    BROWSER_SESSION = "browser_session"
 
 
 class BasicAuthConfig(BaseModel):

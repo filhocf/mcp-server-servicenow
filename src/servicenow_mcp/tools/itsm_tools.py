@@ -1,11 +1,62 @@
 """ServiceNow ITSM tools — Incidents and Changes."""
 
+from datetime import datetime
 from typing import Annotated, Any, Dict, List, Optional
 
 from pydantic import Field
 
 from servicenow_mcp.server import mcp, get_config, make_sn_request
 from servicenow_mcp.utils.http import parse_json_response
+
+
+class RecordProducerUnavailableError(RuntimeError):
+    """Raised when a record producer is not configured or usable."""
+
+
+class ChangeValidationError(ValueError):
+    """Raised before HTTP when a change lacks required DTP data."""
+
+    def __init__(self, fields: List[str], errors: Optional[List[str]] = None):
+        self.fields = fields
+        self.errors = errors or []
+        super().__init__(f"Invalid change payload: {', '.join(fields)}")
+
+
+_DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
+_REQUIRED_PLANS = (
+    "implementation_plan",
+    "risk_impact_analysis",
+    "backout_plan",
+    "test_plan",
+)
+
+
+def _validate_change_payload(payload: Dict[str, Any]) -> None:
+    """Re-execute the sn-dtp four-plan and UTC schedule rule locally."""
+    fields = [
+        name for name in _REQUIRED_PLANS if not str(payload.get(name) or "").strip()
+    ]
+    parsed: Dict[str, datetime] = {}
+    errors: List[str] = []
+    for name in ("start_date", "end_date"):
+        raw = payload.get(name)
+        if not isinstance(raw, str) or not raw.strip():
+            fields.append(name)
+            continue
+        try:
+            parsed[name] = datetime.strptime(raw, _DATE_FORMAT)
+        except ValueError:
+            fields.append(name)
+            errors.append(f"{name} must be UTC in YYYY-MM-DD HH:MM:SS format")
+    if (
+        "start_date" in parsed
+        and "end_date" in parsed
+        and parsed["end_date"] <= parsed["start_date"]
+    ):
+        fields.append("end_date")
+        errors.append("end_date must be after start_date")
+    if fields:
+        raise ChangeValidationError(list(dict.fromkeys(fields)), errors)
 
 
 @mcp.tool(tags={"read", "itsm"})
@@ -109,6 +160,64 @@ def incident_create(
         "sys_id": result.get("sys_id"),
         "number": result.get("number"),
         "record": result,
+        "warning": "LEGACY: raw incident Table API creation violates the PRONTO convention; use incident_report",
+    }
+
+
+@mcp.tool(tags={"write", "itsm", "record-producer"})
+def incident_report(
+    short_description: Annotated[str, Field(description="Short description")],
+    description: Annotated[Optional[str], Field(description="Full description")] = None,
+    producer_sys_id: Annotated[
+        Optional[str], Field(description="Incident record producer sys_id")
+    ] = None,
+    caller_id: Annotated[Optional[str], Field(description="Caller username")] = None,
+    assignment_group: Annotated[
+        Optional[str], Field(description="Assignment group")
+    ] = None,
+    category: Annotated[Optional[str], Field(description="Category")] = None,
+    subcategory: Annotated[Optional[str], Field(description="Subcategory")] = None,
+    impact: Annotated[Optional[int], Field(description="Impact level")] = None,
+    urgency: Annotated[Optional[int], Field(description="Urgency level")] = None,
+    cmdb_ci: Annotated[Optional[str], Field(description="Configuration item")] = None,
+) -> Dict[str, Any]:
+    """Create an incident through the PRONTO incident record producer."""
+    if not producer_sys_id:
+        raise RecordProducerUnavailableError(
+            "No incident record producer sys_id configured; provide producer_sys_id"
+        )
+    config = get_config()
+    payload: Dict[str, Any] = {
+        "sys_id": producer_sys_id,
+        "short_description": short_description,
+    }
+    for key in (
+        "description",
+        "caller_id",
+        "assignment_group",
+        "category",
+        "subcategory",
+        "impact",
+        "urgency",
+        "cmdb_ci",
+    ):
+        value = locals()[key]
+        if value is not None:
+            payload[key] = value
+    # Instance evidence supplied by the R5 audit: this endpoint is the accepted
+    # record-producer path; tests mock it and never contact PRONTO.
+    url = f"{config.api_url}/table/sc_cat_item_producer"
+    result = (
+        parse_json_response(
+            make_sn_request("POST", url, config.timeout, json_data=payload), url
+        ).get("result")
+        or {}
+    )
+    return {
+        "sys_id": result.get("sys_id"),
+        "number": result.get("number"),
+        "record": result,
+        "producer_endpoint": "/api/now/table/sc_cat_item_producer",
     }
 
 
@@ -236,18 +345,30 @@ def change_create(
         Optional[str], Field(description="Assignment group")
     ] = None,
     cmdb_ci: Annotated[Optional[str], Field(description="CI")] = None,
-    planned_start_date: Annotated[
-        Optional[str], Field(description="Planned start")
+    start_date: Annotated[
+        Optional[str], Field(description="UTC planned start, YYYY-MM-DD HH:MM:SS")
     ] = None,
-    planned_end_date: Annotated[Optional[str], Field(description="Planned end")] = None,
+    end_date: Annotated[
+        Optional[str], Field(description="UTC planned end, YYYY-MM-DD HH:MM:SS")
+    ] = None,
     implementation_plan: Annotated[
         Optional[str], Field(description="Implementation plan")
     ] = None,
+    risk_impact_analysis: Annotated[
+        Optional[str], Field(description="Risk and impact analysis")
+    ] = None,
     backout_plan: Annotated[Optional[str], Field(description="Backout plan")] = None,
     test_plan: Annotated[Optional[str], Field(description="Test plan")] = None,
+    planned_start_date: Annotated[
+        Optional[str], Field(description="Legacy alias for start_date")
+    ] = None,
+    planned_end_date: Annotated[
+        Optional[str], Field(description="Legacy alias for end_date")
+    ] = None,
 ) -> Dict[str, Any]:
-    """Create a change request."""
-    config = get_config()
+    """Create a change after deterministic DTP validation, before HTTP."""
+    start_date = start_date or planned_start_date
+    end_date = end_date or planned_end_date
     payload: Dict[str, Any] = {"short_description": short_description, "type": type}
     for key in (
         "description",
@@ -255,16 +376,18 @@ def change_create(
         "impact",
         "assignment_group",
         "cmdb_ci",
-        "planned_start_date",
-        "planned_end_date",
+        "start_date",
+        "end_date",
         "implementation_plan",
+        "risk_impact_analysis",
         "backout_plan",
         "test_plan",
     ):
-        val = locals()[key]
-        if val is not None:
-            payload[key] = val
-
+        value = locals()[key]
+        if value is not None:
+            payload[key] = value
+    _validate_change_payload(payload)
+    config = get_config()
     url = f"{config.api_url}/table/change_request"
     params = {"sysparm_input_display_value": "true"}
     response = make_sn_request(

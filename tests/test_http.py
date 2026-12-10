@@ -52,6 +52,19 @@ class TestApiRequest:
         mock_request.assert_called_once()
 
     @patch("servicenow_mcp.utils.http.requests.request")
+    def test_every_request_has_browser_fingerprint(
+        self, mock_request: MagicMock, basic_auth_manager: AuthManager
+    ) -> None:
+        mock_request.return_value = _mock_response(200, {"result": []})
+        api_request("GET", URL, basic_auth_manager)
+
+        headers = mock_request.call_args.kwargs["headers"]
+        assert headers["User-Agent"].startswith("Mozilla/5.0")
+        assert headers["Accept-Language"]
+        assert headers["Origin"] == "https://test.service-now.com"
+        assert headers["Referer"].startswith("https://test.service-now.com/")
+
+    @patch("servicenow_mcp.utils.http.requests.request")
     def test_401_basic_auth_raises(
         self, mock_request: MagicMock, basic_auth_manager: AuthManager
     ) -> None:
